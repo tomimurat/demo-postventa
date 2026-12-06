@@ -1,40 +1,16 @@
 // Datos de la demo. TODO es ficticio: nombres, DNI, patentes, siniestros, mails (example.com) y teléfonos (rango 5555).
 // Las fechas son relativas a `ahora`: el mes actual queda habilitado desde mañana y el siguiente bloqueado.
 import type { PrismaClient } from "@prisma/client";
+import { generarSlots } from "../lib/agenda";
 import { TELEFONOS_DEMO } from "../lib/demo";
-import { TALLERES, type TipoSlot } from "../lib/dominio";
-import { fechaART, mesDe, mesSiguiente, nombreMes, partesART } from "../lib/reglas";
+import type { TipoSlot } from "../lib/dominio";
+import { mesDe, mesSiguiente, nombreMes, partesART } from "../lib/reglas";
 
 const ASEGURADORA = "Seguros del Centro";
-const HORAS: Record<TipoSlot, string[]> = {
-  REPARACION: ["08:30", "10:30", "14:00"],
-  DIAGNOSTICO: ["09:00", "15:30"],
-};
 
 function ddmm(fecha: Date): string {
   const { dia, mes } = partesART(fecha);
   return `${String(dia).padStart(2, "0")}/${String(mes).padStart(2, "0")}`;
-}
-
-/** Slots de los días hábiles desde mañana hasta fin del mes actual. Uno de cada cuatro ya viene ocupado. */
-function generarSlots(ahora: Date) {
-  const hoy = partesART(ahora);
-  const ultimoDia = new Date(Date.UTC(hoy.anio, hoy.mes, 0)).getUTCDate();
-  const slots: { fecha: Date; hora: string; taller: string; tipo: TipoSlot; disponible: boolean }[] = [];
-  let n = 0;
-  for (let dia = hoy.dia + 1; dia <= ultimoDia; dia++) {
-    const { diaSemana } = partesART(fechaART(hoy.anio, hoy.mes, dia, 12));
-    if (diaSemana === 0 || diaSemana === 6) continue;
-    for (const taller of TALLERES) {
-      for (const tipo of ["REPARACION", "DIAGNOSTICO"] as const) {
-        for (const hora of HORAS[tipo]) {
-          const [h, m] = hora.split(":").map(Number);
-          slots.push({ fecha: fechaART(hoy.anio, hoy.mes, dia, h, m), hora, taller, tipo, disponible: n++ % 4 !== 3 });
-        }
-      }
-    }
-  }
-  return slots;
 }
 
 export async function sembrar(db: PrismaClient, ahora = new Date()) {
@@ -63,7 +39,8 @@ export async function sembrar(db: PrismaClient, ahora = new Date()) {
       { mes: mesBloqueado, habilitada: false },
     ],
   });
-  await db.slot.createMany({ data: generarSlots(ahora) });
+  // Mes en curso: desde mañana, con algunos turnos ya tomados.
+  await db.slot.createMany({ data: generarSlots(mesActual, partesART(ahora).dia + 1, true) });
 
   async function reservarPrimero(tipo: TipoSlot, taller: string, casoId: string) {
     const slot = await db.slot.findFirst({
@@ -150,7 +127,7 @@ export async function sembrar(db: PrismaClient, ahora = new Date()) {
       cobertura: "TERCEROS",
       taller: "Taller Norte",
       ultimoMensajeClienteAt: hace(3),
-      ultimaRespuestaAt: hace(4),
+      ultimaRespuestaAt: hace(5, -0.05),
       createdAt: hace(5),
       vehiculo: {
         create: {
@@ -172,7 +149,7 @@ export async function sembrar(db: PrismaClient, ahora = new Date()) {
     data: [
       { casoId: martin.id, rol: "CLIENTE", telefono: telMartin, createdAt: hace(5),
         texto: "Buenas, me chocaron de atrás la Amarok AD456KL. El seguro es Seguros del Centro, siniestro SC-2026-05233." },
-      { casoId: martin.id, rol: "IA", telefono: telMartin, createdAt: hace(4),
+      { casoId: martin.id, rol: "IA", telefono: telMartin, createdAt: hace(5, -0.05),
         texto: `Listo Martín, te reservé el diagnóstico ${turnoMartin} en Taller Norte.` },
       { casoId: martin.id, rol: "CLIENTE", telefono: telMartin, createdAt: hace(3),
         texto: "Gracias. ¿Puedo dejar la camioneta el día anterior a la tarde? Entro a trabajar temprano." },
@@ -182,7 +159,7 @@ export async function sembrar(db: PrismaClient, ahora = new Date()) {
     data: [
       { casoId: martin.id, tipo: "CASO_CREADO", detalle: "Choque informado por WhatsApp", createdAt: hace(5) },
       { casoId: martin.id, tipo: "CAMBIO_ESTADO", detalle: "NUEVO → DATOS_COMPLETOS", createdAt: hace(5) },
-      { casoId: martin.id, tipo: "CAMBIO_ESTADO", detalle: "DATOS_COMPLETOS → DIAGNOSTICO_AGENDADO", createdAt: hace(4) },
+      { casoId: martin.id, tipo: "CAMBIO_ESTADO", detalle: "DATOS_COMPLETOS → DIAGNOSTICO_AGENDADO", createdAt: hace(5, -0.05) },
     ],
   });
 
@@ -246,7 +223,7 @@ export async function sembrar(db: PrismaClient, ahora = new Date()) {
       estado: "REPARACION_AGENDADA",
       taller: "Taller Norte",
       ultimoMensajeClienteAt: hace(2, 1),
-      ultimaRespuestaAt: hace(2),
+      ultimaRespuestaAt: hace(2, 0.95),
       createdAt: hace(2, 1),
       vehiculo: {
         create: {
@@ -268,7 +245,7 @@ export async function sembrar(db: PrismaClient, ahora = new Date()) {
     data: [
       { casoId: diego.id, rol: "CLIENTE", telefono: telDiego, createdAt: hace(2, 1),
         texto: "Hola, necesito el service de los 30.000 km para el Polo KJM482. Soy Diego Funes, DNI 25888999." },
-      { casoId: diego.id, rol: "IA", telefono: telDiego, createdAt: hace(2),
+      { casoId: diego.id, rol: "IA", telefono: telDiego, createdAt: hace(2, 0.95),
         texto: `Hola Diego, te reservé el service ${turnoDiego} en Taller Norte. Llevá el manual de mantenimiento.` },
     ],
   });
@@ -276,7 +253,7 @@ export async function sembrar(db: PrismaClient, ahora = new Date()) {
     data: [
       { casoId: diego.id, tipo: "CASO_CREADO", detalle: "Pedido de service por WhatsApp", createdAt: hace(2, 1) },
       { casoId: diego.id, tipo: "CAMBIO_ESTADO", detalle: "NUEVO → DATOS_COMPLETOS", createdAt: hace(2, 1) },
-      { casoId: diego.id, tipo: "CAMBIO_ESTADO", detalle: "DATOS_COMPLETOS → REPARACION_AGENDADA", createdAt: hace(2) },
+      { casoId: diego.id, tipo: "CAMBIO_ESTADO", detalle: "DATOS_COMPLETOS → REPARACION_AGENDADA", createdAt: hace(2, 0.95) },
     ],
   });
 
