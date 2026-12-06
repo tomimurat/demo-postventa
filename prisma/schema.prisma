@@ -1,0 +1,113 @@
+// Demo "Postventa con memoria de caso". Todos los datos son ficticios.
+// Estados, tipos y roles son strings: la fuente de verdad son las constantes de lib/dominio.ts.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Cliente {
+  id        String     @id @default(cuid())
+  nombre    String?
+  dni       String?    @unique // solo dígitos
+  email     String?
+  telefonos Telefono[]
+  vehiculos Vehiculo[]
+  createdAt DateTime   @default(now())
+}
+
+model Telefono {
+  id        String  @id @default(cuid())
+  numero    String  @unique // formato E.164 sin "+", ej. 5491155550101
+  clienteId String
+  cliente   Cliente @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+}
+
+model Vehiculo {
+  id        String   @id @default(cuid())
+  patente   String?  @unique // mayúsculas sin espacios
+  marca     String?
+  modelo    String?
+  version   String?
+  km        Int?
+  clienteId String?
+  cliente   Cliente? @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+  casos     Caso[]
+}
+
+model Caso {
+  id                     String       @id @default(cuid())
+  vehiculoId             String?
+  vehiculo               Vehiculo?    @relation(fields: [vehiculoId], references: [id], onDelete: SetNull)
+  tipo                   String       @default("CONSULTA") // REPARACION_SINIESTRO | SERVICE | CONSULTA
+  estado                 String       @default("NUEVO")
+  aseguradora            String?
+  nroSiniestro           String?
+  cobertura              String? // TOTAL | TERCEROS | TOTAL_CON_FRANQUICIA
+  fechaDiagnostico       DateTime?
+  seguroAprobado         Boolean      @default(false)
+  fechaTurno             DateTime?
+  taller                 String?
+  fechaPreferida         String? // texto libre, ej. "18/01"
+  ultimoMensajeClienteAt DateTime?
+  ultimaRespuestaAt      DateTime?
+  requiereAsesor         Boolean      @default(false)
+  resumenIA              String?
+  createdAt              DateTime     @default(now())
+  mensajes               Mensaje[]
+  compromisos            Compromiso[]
+  eventos                Evento[]
+  slots                  Slot[]
+}
+
+model Mensaje {
+  id        String   @id @default(cuid())
+  casoId    String
+  caso      Caso     @relation(fields: [casoId], references: [id], onDelete: Cascade)
+  rol       String // CLIENTE | IA | ASESOR
+  texto     String
+  telefono  String?
+  createdAt DateTime @default(now())
+}
+
+model Compromiso {
+  id          String   @id @default(cuid())
+  casoId      String
+  caso        Caso     @relation(fields: [casoId], references: [id], onDelete: Cascade)
+  descripcion String
+  venceEl     DateTime
+  responsable String // IA | ASESOR | TALLER
+  estado      String   @default("PENDIENTE") // PENDIENTE | CUMPLIDO | VENCIDO
+  createdAt   DateTime @default(now())
+}
+
+model Evento {
+  id        String   @id @default(cuid())
+  casoId    String
+  caso      Caso     @relation(fields: [casoId], references: [id], onDelete: Cascade)
+  tipo      String
+  detalle   String
+  createdAt DateTime @default(now())
+}
+
+model AgendaMes {
+  mes        String  @id // YYYY-MM
+  habilitada Boolean @default(false)
+}
+
+model Slot {
+  id         String   @id @default(cuid())
+  fecha      DateTime // fecha y hora de inicio
+  hora       String // "10:30", para mostrar
+  taller     String // "Taller Centro" | "Taller Norte"
+  tipo       String // DIAGNOSTICO | REPARACION
+  disponible Boolean  @default(true)
+  casoId     String?
+  caso       Caso?    @relation(fields: [casoId], references: [id], onDelete: SetNull)
+
+  @@index([tipo, disponible, fecha])
+}
