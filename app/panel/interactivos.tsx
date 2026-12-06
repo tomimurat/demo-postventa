@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { habilitarAgendaSiguiente } from "./acciones";
 
@@ -13,6 +13,23 @@ export function RefrescoAutomatico({ cadaMs = 5000 }: { cadaMs?: number }) {
     return () => clearInterval(id);
   }, [router, cadaMs]);
   return null;
+}
+
+/** Dato personal enmascarado, con un botón para verlo completo. */
+export function DatoSensible({ enmascarado, completo }: { enmascarado: string; completo: string }) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <span className="inline-flex items-center gap-2">
+      <span className="tabular-nums">{visible ? completo : enmascarado}</span>
+      <button
+        type="button"
+        onClick={() => setVisible((v) => !v)}
+        className="text-xs font-medium text-zinc-400 underline-offset-2 hover:text-zinc-700 hover:underline"
+      >
+        {visible ? "ocultar" : "ver"}
+      </button>
+    </span>
+  );
 }
 
 export function BotonAgenda({ nombreMes, habilitada }: { nombreMes: string; habilitada: boolean }) {

@@ -57,6 +57,7 @@ model Caso {
   ultimaRespuestaAt      DateTime?
   requiereAsesor         Boolean      @default(false)
   resumenIA              String?
+  slotsOfrecidos         String? // JSON con los ids de los últimos slots ofrecidos al cliente
   createdAt              DateTime     @default(now())
   mensajes               Mensaje[]
   compromisos            Compromiso[]
@@ -72,6 +73,8 @@ model Mensaje {
   texto     String
   telefono  String?
   createdAt DateTime @default(now())
+
+  @@index([telefono, createdAt])
 }
 
 model Compromiso {

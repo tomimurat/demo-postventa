@@ -8,6 +8,9 @@ export function diaMes(d: Date): string {
   const p = partesART(d);
   return `${dos(p.dia)}/${dos(p.mes)}`;
 }
+const DIAS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+/** "lun" */
+export const diaSemana = (d: Date) => DIAS[partesART(d).diaSemana];
 /** "07/12/2026" */
 export const fecha = (d: Date) => `${diaMes(d)}/${partesART(d).anio}`;
 /** "09:30" */
@@ -32,4 +35,21 @@ export function duracion(ms: number): string {
 export function telefono(numero: string): string {
   const m = numero.match(/^54(9)(11)(\d{4})(\d{4})$/);
   return m ? `+54 ${m[1]} ${m[2]} ${m[3]}-${m[4]}` : `+${numero}`;
+}
+
+/** "+54 9 11 ****-0101": deja visibles solo los últimos 4 dígitos. */
+export function telefonoEnmascarado(numero: string): string {
+  const m = numero.match(/^54(9)(11)\d{4}(\d{4})$/);
+  return m ? `+54 ${m[1]} ${m[2]} ****-${m[3]}` : `+${"*".repeat(Math.max(0, numero.length - 4))}${numero.slice(-4)}`;
+}
+
+/** "27.444.555" */
+export function dni(valor: string): string {
+  return valor.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+/** "27.***.555": primeros dígitos y últimos tres. */
+export function dniEnmascarado(valor: string): string {
+  const conPuntos = dni(valor).split(".");
+  return conPuntos.map((parte, i) => (i === 0 || i === conPuntos.length - 1 ? parte : "***")).join(".");
 }

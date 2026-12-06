@@ -1,9 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { duracion, fecha, fechaHora, telefono } from "@/lib/formato";
+import { dni, dniEnmascarado, duracion, fecha, fechaHora, telefono, telefonoEnmascarado } from "@/lib/formato";
 import type { DetalleCaso, FilaCaso } from "@/lib/panel";
 import { compromisoVencido, slaVencido } from "@/lib/reglas";
 import { COBERTURA, ESTADO, EVENTO, legible, RESPONSABLE, ROL, TIPO_CASO } from "./etiquetas";
+import { DatoSensible } from "./interactivos";
 
 export function Tarjeta({ titulo, extra, children, className = "" }: {
   titulo?: ReactNode; extra?: ReactNode; children: ReactNode; className?: string;
@@ -193,9 +194,17 @@ export function Detalle({ caso, ahora }: { caso: DetalleCaso; ahora: Date }) {
       <div className="grid gap-4 xl:grid-cols-2">
         <Tarjeta titulo="Ficha del caso">
           <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1.5 px-4 py-3 text-sm">
-            <Dato etiqueta="DNI">{cliente?.dni}</Dato>
+            <Dato etiqueta="DNI">
+              {cliente?.dni ? <DatoSensible enmascarado={dniEnmascarado(cliente.dni)} completo={dni(cliente.dni)} /> : null}
+            </Dato>
             <Dato etiqueta="Teléfonos">
-              {cliente?.telefonos.length ? cliente.telefonos.map((t) => telefono(t.numero)).join(", ") : null}
+              {cliente?.telefonos.length ? (
+                <span className="flex flex-col">
+                  {cliente.telefonos.map((t) => (
+                    <DatoSensible key={t.id} enmascarado={telefonoEnmascarado(t.numero)} completo={telefono(t.numero)} />
+                  ))}
+                </span>
+              ) : null}
             </Dato>
             <Dato etiqueta="Email">{cliente?.email}</Dato>
             <Dato etiqueta="Vehículo">
@@ -258,7 +267,9 @@ export function Detalle({ caso, ahora }: { caso: DetalleCaso; ahora: Date }) {
             {caso.eventos.map((e) => (
               <li key={e.id} className="mb-3 ml-4 last:mb-0">
                 <span className={`absolute -left-[5px] mt-1.5 h-2.5 w-2.5 rounded-full border-2 border-white ${
-                  e.tipo === "TRANSICION_RECHAZADA" ? "bg-red-500" : "bg-zinc-400"}`} />
+                  e.tipo === "TRANSICION_RECHAZADA" || e.tipo === "REGLA_APLICADA" ? "bg-red-500"
+                    : ["TELEFONO_VINCULADO", "DATO_REUTILIZADO", "AVISO_AUTOMATICO", "COMPROMISO_CUMPLIDO"].includes(e.tipo) ? "bg-emerald-500"
+                    : "bg-zinc-400"}`} />
                 <div className="text-xs text-zinc-400">{fechaHora(e.createdAt)}</div>
                 <div className="text-sm font-medium text-zinc-800">{EVENTO[e.tipo] ?? e.tipo}</div>
                 <div className="text-sm text-zinc-600">{legible(e.detalle)}</div>
@@ -281,7 +292,7 @@ export function Detalle({ caso, ahora }: { caso: DetalleCaso; ahora: Date }) {
                   </div>
                   <div className="mt-0.5 px-1 text-[11px] text-zinc-400">
                     {ROL[m.rol] ?? m.rol} · {fechaHora(m.createdAt)}
-                    {cliente && m.telefono && ` · ${telefono(m.telefono)}`}
+                    {cliente && m.telefono && ` · ${telefonoEnmascarado(m.telefono)}`}
                   </div>
                 </div>
               );

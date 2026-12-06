@@ -37,7 +37,11 @@ export const EVENTO: Record<string, string> = {
   COMPROMISO_CUMPLIDO: "Compromiso cumplido",
   TURNO_RESERVADO: "Turno reservado",
   DERIVADO_ASESOR: "Derivado a asesor",
-  DATO_REUTILIZADO: "Dato reutilizado",
+  DATO_REUTILIZADO: "Datos reutilizados",
+  DATOS_ACTUALIZADOS: "Datos cargados",
+  TELEFONO_VINCULADO: "Número nuevo reconocido",
+  AVISO_AUTOMATICO: "Aviso automático enviado",
+  REGLA_APLICADA: "Regla aplicada",
 };
 
 /** Reemplaza los nombres internos de estado ("NUEVO → DATOS_COMPLETOS") por su texto. */

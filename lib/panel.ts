@@ -78,11 +78,14 @@ export async function estadoAgendaSiguiente(ahora: Date) {
 }
 
 export async function metricas(ahora: Date) {
-  const [preguntasEvitadas, compromisos, mensajes] = await Promise.all([
-    prisma.evento.count({ where: { tipo: "DATO_REUTILIZADO" } }),
+  const [reutilizados, compromisos, mensajes] = await Promise.all([
+    prisma.evento.findMany({ where: { tipo: "DATO_REUTILIZADO" }, select: { detalle: true } }),
     prisma.compromiso.findMany({ select: { estado: true, venceEl: true } }),
     prisma.mensaje.findMany({ select: { casoId: true, rol: true, createdAt: true }, orderBy: { createdAt: "asc" } }),
   ]);
+
+  // Cada evento lista los datos que no se volvieron a pedir: "No se volvieron a pedir: DNI, cobertura, ...".
+  const preguntasEvitadas = reutilizados.reduce((n, e) => n + (e.detalle.split(":")[1]?.split(",").length ?? 0), 0);
 
   // Compromisos ya resueltos: cumplidos contra vencidos sin cumplir.
   const cumplidos = compromisos.filter((c) => c.estado === "CUMPLIDO").length;

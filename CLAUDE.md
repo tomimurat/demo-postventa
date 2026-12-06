@@ -26,9 +26,9 @@ compartir pantalla, en unos 5 minutos. Priorizá lo que se ve en la demo por sob
 ## Restricciones (son parte del mensaje de la demo)
 
 - **No hay acceso a datos de la empresa.** Todos los datos son ficticios y salen del seed.
-- **Canal:** la base es un simulador de chat web, que siempre funciona. Encima se suma, como etapa opcional,
-  el **WhatsApp real** con el número de prueba de la WhatsApp Cloud API de Meta (ver sección "Canal WhatsApp
-  real"). En producción se conectaría al número de la empresa o a la plataforma de bot que ya usa, sin reemplazarla.
+- **Canal:** un simulador de chat web, que siempre funciona. El WhatsApp real quedó descartado para la demo
+  (preparado para conectar; bloqueado por verificación de negocio de Meta). En producción se conectaría al número
+  de la empresa o a la plataforma de bot que ya usa, sin reemplazarla.
 - **No hay integración con su sistema de gestión.** La agenda y los casos viven en la base de la demo. En
   producción se leerían de su CRM o del sistema del taller.
 - **Persona en el circuito.** La IA no inventa turnos: solo ofrece slots que existen en la agenda. Lo que no
@@ -102,8 +102,14 @@ Comportamiento del system prompt:
 
 ### `/chat` — simulador del canal
 - Interfaz estilo mensajería, con burbujas y horas.
-- **Selector de teléfono** arriba (número 1 / número 2) para demostrar que, aunque cambie el número, el caso se reconoce por patente o DNI.
+- **Selector de teléfono** arriba (número 1 / número 2 / cliente nuevo) para demostrar que, aunque cambie el número,
+  el caso se reconoce por patente o DNI. "Cliente nuevo" es un tercer número para la escena 1: si la escena 1 usara
+  el número 2, ese número quedaría asociado al cliente nuevo y rompería la escena 2.
 - Botón "Reiniciar demo" que vuelve a cargar el seed.
+- Panel lateral con el guion: los mensajes de cada escena se envían con un clic desde el número correcto.
+
+### Datos en pantalla
+- En la ficha del panel, DNI y teléfonos van enmascarados (`27.***.555`, `+54 9 11 ****-0111`) con un botón "ver".
 
 ### `/panel` — bandeja de asesores
 - Lista de casos con estado (chip de color), patente, cliente y **tiempo sin respuesta** (en rojo si supera el SLA de 2 horas hábiles).
@@ -114,6 +120,10 @@ Comportamiento del system prompt:
 - Pequeño bloque de métricas: preguntas repetidas evitadas, compromisos cumplidos a tiempo y tiempo medio de primera respuesta.
 
 ## Canal WhatsApp real (etapa opcional, con tope de tiempo)
+
+> **Estado: DESCARTADA para la demo. Preparado para conectar; bloqueado por verificación de negocio de Meta**
+> (Meta bloqueó la cuenta de prueba). No implementarla. La demo usa solo el simulador `/chat`. La arquitectura
+> de adaptador de canal (`lib/agente.ts` recibe `{telefono, texto}`) se mantiene para poder conectarla después.
 
 Objetivo: que en la entrevista se escriba desde un celular real a un número de WhatsApp y responda el mismo
 agente, mientras el panel se actualiza en vivo.
@@ -173,7 +183,7 @@ Las 5 escenas tienen que funcionar en `DEMO_MODE=mock` y en modo real.
 3. `/chat` + `/api/chat` en `DEMO_MODE=mock` con las 5 escenas.
 4. Modo real con tool use.
 5. Pulido visual y leyenda "Demo con datos ficticios".
-6. (Opcional) Canal WhatsApp real, respetando el tope de tiempo.
+6. ~~(Opcional) Canal WhatsApp real~~: descartada. Preparado para conectar; bloqueado por verificación de negocio de Meta.
 
 Si no llega todo: el panel más el modo mock alcanzan para la demo. **No sumes funcionalidades fuera del guion.**
 
