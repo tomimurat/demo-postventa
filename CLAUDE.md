@@ -49,7 +49,7 @@ compartir pantalla, en unos 5 minutos. Priorizá lo que se ve en la demo por sob
     configurable por `GEMINI_MODEL` (por defecto `gemini-3.6-flash`). Clave en `GEMINI_API_KEY`.
     El plan gratuito limita a **5 pedidos por minuto por modelo** y un mensaje con herramientas usa 2 o 3: ante un
     429, un 5xx o un timeout (15 s) el adaptador rota a otro Flash (`gemini-3.5-flash`, `gemini-3.5-flash-lite`,
-    `gemini-3.1-flash-lite`; configurable con `GEMINI_MODELOS_RESPALDO`), incluso a mitad del bucle de herramientas.
+    `gemini-2.5-flash-lite`; configurable con `GEMINI_MODELOS_RESPALDO`), incluso a mitad del bucle de herramientas.
     Pensamiento en nivel bajo (1-4 s por respuesta). `gemini-3.8-flash` y `3.7-flash` quedaron afuera: daban 504.
   - **Anthropic (implementado, sin probar):** `@anthropic-ai/sdk` con *tool use*. Modelo por `ANTHROPIC_MODEL`
     (por defecto `claude-sonnet-5-5`), clave en `ANTHROPIC_API_KEY`.

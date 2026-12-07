@@ -14,7 +14,7 @@ export const MODELO_GEMINI_POR_DEFECTO = "gemini-3.6-flash";
  * GEMINI_MODELOS_RESPALDO. gemini-3.8-flash y 3.7-flash quedan afuera: en el plan gratuito tardaban más
  * de 25 s y terminaban en 504; estos responden en 1-2 s con pensamiento bajo.
  */
-const RESPALDO_POR_DEFECTO = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+const RESPALDO_POR_DEFECTO = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash-lite"];
 /** Pensamiento bajo: para elegir herramientas alcanza y la respuesta llega en 1-2 s. */
 const PENSAMIENTO = { thinkingLevel: ThinkingLevel.LOW };
 /** Timeout por pedido: si un modelo no contesta, se rota al siguiente antes de que el cliente note la demora. */
