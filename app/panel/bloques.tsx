@@ -121,8 +121,8 @@ function SinRespuesta({ fila, ahora }: { fila: FilaCaso; ahora: Date }) {
 export function ListaCasos({ filas, seleccionado, ahora }: { filas: FilaCaso[]; seleccionado?: string; ahora: Date }) {
   return (
     <Tarjeta titulo={`Casos (${filas.length})`} className="self-start">
-      <div className="grid grid-cols-[auto_auto_1fr_auto] items-center gap-x-3 border-b border-zinc-100 px-4 py-2 text-[11px] font-medium uppercase tracking-wide text-zinc-400">
-        <span>Estado</span><span>Patente</span><span>Cliente</span><span className="text-right">Sin respuesta</span>
+      <div className="grid grid-cols-[1fr_auto] items-center gap-x-3 border-b border-zinc-100 px-4 py-2 text-[11px] font-medium uppercase tracking-wide text-zinc-400">
+        <span>Cliente · vehículo · estado</span><span className="text-right">Sin respuesta</span>
       </div>
       <ul className="divide-y divide-zinc-100">
         {filas.map((f) => (
@@ -130,22 +130,26 @@ export function ListaCasos({ filas, seleccionado, ahora }: { filas: FilaCaso[]; 
             <Link
               href={`/panel?caso=${f.id}`}
               scroll={false}
-              className={`grid grid-cols-[auto_auto_1fr_auto] items-center gap-x-3 px-4 py-3 text-sm transition-colors ${
+              className={`grid grid-cols-[1fr_auto] items-center gap-x-3 px-4 py-3 text-sm transition-colors ${
                 f.id === seleccionado ? "bg-zinc-100" : "hover:bg-zinc-50"
               } ${f.slaVencido ? "border-l-2 border-red-500 pl-[14px]" : ""}`}
             >
-              <ChipEstado estado={f.estado} />
-              <Patente valor={f.patente} />
-              <span className="truncate">
-                <span className={f.cliente ? "text-zinc-900" : "italic text-zinc-400"}>
-                  {f.cliente ?? "Sin identificar"}
-                </span>
-                {f.requiereAsesor && (
-                  <span className="ml-2 rounded bg-orange-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-orange-700">
-                    Asesor
+              <span className="flex min-w-0 flex-col gap-1">
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className={`truncate font-medium ${f.cliente ? "text-zinc-900" : "italic font-normal text-zinc-400"}`}>
+                    {f.cliente ?? "Sin identificar"}
                   </span>
-                )}
-                <span className="block text-xs text-zinc-400">{TIPO_CASO[f.tipo] ?? f.tipo}</span>
+                  {f.requiereAsesor && (
+                    <span className="shrink-0 rounded bg-orange-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-orange-700">
+                      Asesor
+                    </span>
+                  )}
+                </span>
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <ChipEstado estado={f.estado} />
+                  <Patente valor={f.patente} />
+                  <span className="text-xs text-zinc-500">{TIPO_CASO[f.tipo] ?? f.tipo}</span>
+                </span>
               </span>
               <span className="text-right text-sm"><SinRespuesta fila={f} ahora={ahora} /></span>
             </Link>
