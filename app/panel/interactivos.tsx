@@ -3,7 +3,28 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { habilitarAgendaSiguiente } from "./acciones";
+import { habilitarAgendaSiguiente, regenerarResumen } from "./acciones";
+
+export function BotonResumen({ casoId, hayResumen }: { casoId: string; hayResumen: boolean }) {
+  return (
+    <form action={regenerarResumen.bind(null, casoId)}>
+      <BotonResumenEnviar hayResumen={hayResumen} />
+    </form>
+  );
+}
+
+function BotonResumenEnviar({ hayResumen }: { hayResumen: boolean }) {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      className="rounded px-2 py-0.5 text-xs font-medium text-sky-700 ring-1 ring-sky-200 hover:bg-sky-50 disabled:opacity-60"
+    >
+      {pending ? "Generando…" : hayResumen ? "Regenerar" : "Generar resumen"}
+    </button>
+  );
+}
 
 /** Vuelve a pedir los datos del panel cada pocos segundos, para ver en vivo lo que pasa en el chat. */
 export function RefrescoAutomatico({ cadaMs = 5000 }: { cadaMs?: number }) {

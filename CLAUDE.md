@@ -42,10 +42,24 @@ compartir pantalla, en unos 5 minutos. Priorizá lo que se ve en la demo por sob
 
 - **Next.js (App Router) + TypeScript + Tailwind.**
 - **Prisma + SQLite** (archivo local). La demo corre en la notebook; un deploy en Vercel con Neon es opcional y queda para después.
-- **Anthropic SDK (`@anthropic-ai/sdk`)** con *tool use*. Modelo configurable por `ANTHROPIC_MODEL`
-  (por defecto `claude-sonnet-5-5`) y clave en `ANTHROPIC_API_KEY` dentro de `.env.local`, que nunca se commitea.
+- **Capa de proveedor de IA intercambiable** (`lib/llm/`), elegida con `LLM_PROVIDER=gemini|anthropic`
+  (por defecto `gemini`). Las dos implementan la misma interfaz (`conversar` con function calling y `completar`)
+  y usan las mismas 7 herramientas que el modo mock.
+  - **Gemini (el que se usa en la demo):** `@google/genai`, plan gratuito de Google AI Studio. Modelo Flash estable,
+    configurable por `GEMINI_MODEL` (por defecto `gemini-3.6-flash`). Clave en `GEMINI_API_KEY`.
+    El plan gratuito limita a **5 pedidos por minuto por modelo** y un mensaje con herramientas usa 2 o 3: ante un
+    429, un 5xx o un timeout (15 s) el adaptador rota a otro Flash (`gemini-3.5-flash`, `gemini-3.5-flash-lite`,
+    `gemini-3.1-flash-lite`; configurable con `GEMINI_MODELOS_RESPALDO`), incluso a mitad del bucle de herramientas.
+    Pensamiento en nivel bajo (1-4 s por respuesta). `gemini-3.8-flash` y `3.7-flash` quedaron afuera: daban 504.
+  - **Anthropic (implementado, sin probar):** `@anthropic-ai/sdk` con *tool use*. Modelo por `ANTHROPIC_MODEL`
+    (por defecto `claude-sonnet-5-5`), clave en `ANTHROPIC_API_KEY`.
+  - Las claves van **solo** en `.env.local`, que nunca se commitea. `.env` lleva `DEMO_MODE` y `LLM_PROVIDER`.
 - **Modo demo sin red:** `DEMO_MODE=mock` responde con un guion predefinido para cada escena. Es el
   salvavidas si falla internet o la API en plena entrevista. Tiene que andar igual de bien que el modo real.
+  Con `DEMO_MODE=real` sin clave se usa el mock, y si la IA falla (todos los modelos sin cuota o sin responder),
+  esa respuesta la da el mock (queda un evento `MODO_RESPALDO` y el simulador muestra un aviso). Antes de caer al
+  mock se restauran los turnos ofrecidos, para que el mock no reserve uno que el cliente nunca vio.
+  Next recarga `.env.local` en caliente: para ensayar sin gastar cuota, poner `DEMO_MODE=mock` en `.env`.
 
 ## Modelo de datos
 
@@ -78,7 +92,7 @@ Reglas duras, que valida el servidor y no el prompt:
 
 ## El agente (`/api/chat`)
 
-Bucle de tool use del lado del servidor. Herramientas:
+Bucle de tool use del lado del servidor (`lib/agente-real.ts`, independiente del proveedor). Herramientas:
 
 | Herramienta | Qué hace |
 |---|---|
@@ -109,12 +123,16 @@ Comportamiento del system prompt:
 - Panel lateral con el guion: los mensajes de cada escena se envían con un clic desde el número correcto.
 
 ### Datos en pantalla
-- En la ficha del panel, DNI y teléfonos van enmascarados (`27.***.555`, `+54 9 11 ****-0111`) con un botón "ver".
+- En la ficha del panel, DNI, teléfonos y email van enmascarados (`27.***.555`, `+54 9 11 ****-0111`,
+  `l***@e***.com`) con un botón "ver".
 
 ### `/panel` — bandeja de asesores
 - Lista de casos con estado (chip de color), patente, cliente y **tiempo sin respuesta** (en rojo si supera el SLA de 2 horas hábiles).
 - **Compromisos vencidos** arriba de todo.
 - Detalle del caso: ficha, línea de tiempo de eventos, conversación y **resumen IA** ("Qué pidió / qué se hizo / qué falta").
+  Se genera con el botón "Generar resumen" / "Regenerar" (`lib/resumen.ts`); también lo escribe `derivar_a_asesor`.
+  En modo real lo redacta el proveedor de IA; en mock, o si la IA falla, se arma con una plantilla a partir de la ficha.
+  Muestra cuándo se generó y avisa si llegaron mensajes después.
 - Botón de admin **"Habilitar agenda de <mes siguiente>"**: genera slots y manda un mensaje automático a cada
   caso en lista de espera ("Ya está la agenda de enero: tengo el 18/01 a las 10:30, ¿lo reservo?").
 - Pequeño bloque de métricas: preguntas repetidas evitadas, compromisos cumplidos a tiempo y tiempo medio de primera respuesta.
@@ -181,7 +199,7 @@ Las 5 escenas tienen que funcionar en `DEMO_MODE=mock` y en modo real.
 1. Esquema Prisma + seed + reglas de la máquina de estados, con tests de las reglas duras.
 2. `/panel` leyendo de la base (lista, detalle, compromisos, botón de agenda).
 3. `/chat` + `/api/chat` en `DEMO_MODE=mock` con las 5 escenas.
-4. Modo real con tool use.
+4. Modo real con tool use (Gemini por defecto; adaptador de Anthropic listo).
 5. Pulido visual y leyenda "Demo con datos ficticios".
 6. ~~(Opcional) Canal WhatsApp real~~: descartada. Preparado para conectar; bloqueado por verificación de negocio de Meta.
 

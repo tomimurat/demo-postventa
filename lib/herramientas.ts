@@ -435,7 +435,7 @@ export async function derivarAAsesor(args: { motivo: string; resumen?: string },
       `Qué se hizo: caso en estado ${f.estado}${f.turno ? `, turno ${f.turno.fecha} ${f.turno.hora}` : ""}.`,
       `Qué falta: ${f.faltantes.length ? `completar ${f.faltantes.join(", ")}` : "que un asesor responda al cliente"}.`,
     ].join("\n");
-  await prisma.caso.update({ where: { id: ctx.casoId }, data: { requiereAsesor: true, resumenIA: resumen } });
+  await prisma.caso.update({ where: { id: ctx.casoId }, data: { requiereAsesor: true, resumenIA: resumen, resumenIAAt: new Date() } });
   await prisma.evento.create({ data: { casoId: ctx.casoId, tipo: "DERIVADO_ASESOR", detalle: args.motivo } });
   return { ok: true as const, resumen };
 }

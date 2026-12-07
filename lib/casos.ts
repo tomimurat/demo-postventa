@@ -24,7 +24,11 @@ export async function cambiarEstado(
   }
 
   await prisma.$transaction([
-    prisma.caso.update({ where: { id: casoId }, data: { estado: hacia } }),
+    // Al entrar en lista de espera, los turnos ofrecidos antes dejan de valer: no se reservan con un "el primero".
+    prisma.caso.update({
+      where: { id: casoId },
+      data: { estado: hacia, ...(hacia === "EN_LISTA_ESPERA" ? { slotsOfrecidos: null } : {}) },
+    }),
     prisma.evento.create({
       data: { casoId, tipo: "CAMBIO_ESTADO", detalle: `${desde} → ${hacia}. Motivo: ${motivo}` },
     }),

@@ -1,5 +1,5 @@
 // Adaptador del simulador: traduce HTTP ⇄ agente. No tiene lógica de negocio.
-import { atender, modo } from "@/lib/agente";
+import { atender, descripcionModo } from "@/lib/agente";
 import { prisma } from "@/lib/db";
 import { mesDe, mesSiguiente, nombreMes } from "@/lib/reglas";
 
@@ -15,7 +15,7 @@ export async function GET(request: Request) {
   // Datos del guion que dependen de la fecha (agenda relativa): "enero", "18/01".
   const bloqueado = mesSiguiente(mesDe(new Date()));
   const guion = { mesBloqueado: nombreMes(bloqueado), diaPreferido: `18/${bloqueado.slice(5)}` };
-  return Response.json({ mensajes, modo: modo(), guion });
+  return Response.json({ mensajes, ...descripcionModo(), guion });
 }
 
 export async function POST(request: Request) {

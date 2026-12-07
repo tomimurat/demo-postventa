@@ -57,6 +57,7 @@ model Caso {
   ultimaRespuestaAt      DateTime?
   requiereAsesor         Boolean      @default(false)
   resumenIA              String?
+  resumenIAAt            DateTime?
   slotsOfrecidos         String? // JSON con los ids de los últimos slots ofrecidos al cliente
   createdAt              DateTime     @default(now())
   mensajes               Mensaje[]

@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { emailEnmascarado } from "../lib/formato";
 import { extraer } from "../lib/mock";
 
 it("extrae los datos de los mensajes del guion", () => {
@@ -20,4 +21,8 @@ it("extrae los datos de los mensajes del guion", () => {
   expect(extraer("el service de los 15.000").diaSuelto).toBeUndefined();
   expect(extraer("Sí, reservalo").confirma).toBe(true);
   expect(extraer("El primero").eleccion).toBe(0);
+});
+
+it("enmascara el email", () => {
+  expect(emailEnmascarado("laura.gomez@example.com")).toBe("l***@e***.com");
 });

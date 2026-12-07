@@ -1,18 +1,30 @@
 // Agente de postventa: una única función para cualquier canal. /api/chat (simulador) solo traduce
 // entrada y salida; un canal nuevo (por ejemplo WhatsApp) usaría esta misma función.
+import { responderReal } from "./agente-real";
 import { prisma } from "./db";
 import { casoPorTelefono, crearCasoProvisorio, derivarAAsesor, type Contexto } from "./herramientas";
+import { obtenerProveedor, proveedorConfigurado, proveedorDisponible } from "./llm";
 import { responderMock } from "./mock";
 
 export type Modo = "mock" | "real";
 
 /**
- * Modo con el que se responde de verdad. DEMO_MODE=mock usa el guion sin red.
- * Hasta la etapa 4 (tool use con Claude) siempre se responde con el guion, así que la etiqueta dice "mock".
+ * Modo con el que se va a responder: DEMO_MODE=mock fuerza el guion sin red. En modo real hace falta la
+ * credencial del proveedor (LLM_PROVIDER=gemini|anthropic); si no está, se responde con el mock.
  */
 export function modo(): Modo {
-  const modoRealDisponible = false; // etapa 4
-  return modoRealDisponible && process.env.DEMO_MODE !== "mock" && process.env.ANTHROPIC_API_KEY ? "real" : "mock";
+  return process.env.DEMO_MODE !== "mock" && proveedorDisponible() ? "real" : "mock";
+}
+
+/** Para mostrar en pantalla: "Gemini · gemini-…" o "Sin red". */
+export function descripcionModo(): { modo: Modo; proveedor?: string; modelo?: string } {
+  if (modo() === "mock") return { modo: "mock" };
+  try {
+    const p = obtenerProveedor();
+    return { modo: "real", proveedor: p.nombre, modelo: p.modelo };
+  } catch {
+    return { modo: "real", proveedor: proveedorConfigurado() };
+  }
 }
 
 export async function atender({ telefono, texto }: { telefono: string; texto: string }) {
@@ -29,10 +41,27 @@ export async function atender({ telefono, texto }: { telefono: string; texto: st
 
   // El contexto puede cambiar de caso si se reconoce al cliente por patente o DNI.
   const ctx: Contexto = { casoId, telefono: tel };
+  let usado: Modo = modo();
   let respuestas: string[];
   try {
-    // Etapa 4: si modo() === "real", acá va el bucle de tool use con las mismas herramientas.
-    respuestas = await responderMock(ctx, limpio);
+    if (usado === "real") {
+      const { slotsOfrecidos: slotsAntes } = await prisma.caso.findUniqueOrThrow({ where: { id: casoId }, select: { slotsOfrecidos: true } });
+      try {
+        respuestas = await responderReal(ctx, limpio, ahora);
+      } catch (error) {
+        // Respaldo: si el proveedor falla (red, límite de uso, clave), este mensaje lo responde el guion.
+        console.error("Modo real falló, respondo con el modo sin red:", error);
+        // Si la IA llegó a ofrecer turnos que el cliente nunca vio, el mock no tiene que poder reservarlos.
+        if (ctx.casoId === casoId) await prisma.caso.update({ where: { id: casoId }, data: { slotsOfrecidos: slotsAntes } });
+        await prisma.evento.create({
+          data: { casoId: ctx.casoId, tipo: "MODO_RESPALDO", detalle: `El proveedor de IA falló: ${resumenError(error)}` },
+        });
+        usado = "mock";
+        respuestas = await responderMock(ctx, limpio);
+      }
+    } else {
+      respuestas = await responderMock(ctx, limpio);
+    }
   } catch (error) {
     console.error("Error del agente:", error);
     await derivarAAsesor({ motivo: "Error al procesar el mensaje" }, ctx).catch(() => {});
@@ -43,5 +72,10 @@ export async function atender({ telefono, texto }: { telefono: string; texto: st
     await prisma.mensaje.create({ data: { casoId: ctx.casoId, rol: "IA", texto: r, telefono: tel } });
   }
   await prisma.caso.update({ where: { id: ctx.casoId }, data: { ultimaRespuestaAt: new Date() } });
-  return { casoId: ctx.casoId, respuestas, modo: modo() };
+  return { casoId: ctx.casoId, respuestas, modo: usado };
+}
+
+function resumenError(error: unknown): string {
+  const texto = error instanceof Error ? error.message : String(error);
+  return texto.replace(/key=[^&\s]+/gi, "key=***").slice(0, 160);
 }

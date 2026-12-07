@@ -1,10 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { dni, dniEnmascarado, duracion, fecha, fechaHora, telefono, telefonoEnmascarado } from "@/lib/formato";
+import { dni, dniEnmascarado, duracion, emailEnmascarado, fecha, fechaHora, telefono, telefonoEnmascarado } from "@/lib/formato";
 import type { DetalleCaso, FilaCaso } from "@/lib/panel";
 import { compromisoVencido, slaVencido } from "@/lib/reglas";
 import { COBERTURA, ESTADO, EVENTO, legible, RESPONSABLE, ROL, TIPO_CASO } from "./etiquetas";
-import { DatoSensible } from "./interactivos";
+import { BotonResumen, DatoSensible } from "./interactivos";
 
 export function Tarjeta({ titulo, extra, children, className = "" }: {
   titulo?: ReactNode; extra?: ReactNode; children: ReactNode; className?: string;
@@ -156,6 +156,44 @@ export function ListaCasos({ filas, seleccionado, ahora }: { filas: FilaCaso[]; 
   );
 }
 
+// ---------- Resumen IA ----------
+
+function ResumenIA({ caso }: { caso: DetalleCaso }) {
+  const ultimoMensaje = caso.mensajes.at(-1)?.createdAt;
+  const desactualizado = !!(caso.resumenIA && caso.resumenIAAt && ultimoMensaje && ultimoMensaje > caso.resumenIAAt);
+  const lineas = (caso.resumenIA ?? "").split("\n").filter(Boolean);
+  return (
+    <Tarjeta titulo="Resumen IA" extra={<BotonResumen casoId={caso.id} hayResumen={!!caso.resumenIA} />}>
+      {lineas.length === 0 ? (
+        <div className="m-3 rounded-md border border-dashed border-zinc-300 bg-zinc-50 px-3 py-4 text-sm text-zinc-500">
+          <p className="font-medium text-zinc-600">Qué pidió · Qué se hizo · Qué falta</p>
+          <p className="mt-1">Generá el resumen para tomar el caso sin leer todo el chat.</p>
+        </div>
+      ) : (
+        <div className="px-4 py-3">
+          <dl className="flex flex-col gap-1.5 text-sm">
+            {lineas.map((l, i) => {
+              const [titulo, ...resto] = l.split(":");
+              return resto.length ? (
+                <div key={i}>
+                  <dt className="inline font-semibold text-zinc-800">{titulo}:</dt>
+                  <dd className="inline text-zinc-700">{resto.join(":")}</dd>
+                </div>
+              ) : (
+                <p key={i} className="text-zinc-700">{l}</p>
+              );
+            })}
+          </dl>
+          <p className="mt-2 text-[11px] text-zinc-400">
+            {caso.resumenIAAt && `Generado ${fechaHora(caso.resumenIAAt)}`}
+            {desactualizado && <span className="ml-1 font-medium text-amber-700">· hay mensajes nuevos, conviene regenerarlo</span>}
+          </p>
+        </div>
+      )}
+    </Tarjeta>
+  );
+}
+
 // ---------- Detalle del caso ----------
 
 function Dato({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
@@ -206,7 +244,9 @@ export function Detalle({ caso, ahora }: { caso: DetalleCaso; ahora: Date }) {
                 </span>
               ) : null}
             </Dato>
-            <Dato etiqueta="Email">{cliente?.email}</Dato>
+            <Dato etiqueta="Email">
+              {cliente?.email ? <DatoSensible enmascarado={emailEnmascarado(cliente.email)} completo={cliente.email} /> : null}
+            </Dato>
             <Dato etiqueta="Vehículo">
               {v?.modelo ? [v.marca, v.modelo, v.version].filter(Boolean).join(" ") : null}
             </Dato>
@@ -227,12 +267,7 @@ export function Detalle({ caso, ahora }: { caso: DetalleCaso; ahora: Date }) {
         </Tarjeta>
 
         <div className="flex flex-col gap-4">
-          <Tarjeta titulo="Resumen IA">
-            <div className="m-3 rounded-md border border-dashed border-zinc-300 bg-zinc-50 px-3 py-4 text-sm text-zinc-500">
-              <p className="font-medium text-zinc-600">Qué pidió · Qué se hizo · Qué falta</p>
-              <p className="mt-1">El resumen generado por IA se muestra acá para que el asesor tome el caso sin leer todo el chat.</p>
-            </div>
-          </Tarjeta>
+          <ResumenIA caso={caso} />
 
           <Tarjeta titulo={`Compromisos (${caso.compromisos.length})`}>
             {caso.compromisos.length === 0 ? (

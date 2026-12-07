@@ -53,3 +53,12 @@ export function dniEnmascarado(valor: string): string {
   const conPuntos = dni(valor).split(".");
   return conPuntos.map((parte, i) => (i === 0 || i === conPuntos.length - 1 ? parte : "***")).join(".");
 }
+
+/** "laura.gomez@ejemplo.com" → "l***@e***.com" */
+export function emailEnmascarado(valor: string): string {
+  const [usuario, dominio = ""] = valor.split("@");
+  const punto = dominio.lastIndexOf(".");
+  const nombre = punto > 0 ? dominio.slice(0, punto) : dominio;
+  const tld = punto > 0 ? dominio.slice(punto) : "";
+  return `${usuario.charAt(0)}***@${nombre.charAt(0)}***${tld}`;
+}

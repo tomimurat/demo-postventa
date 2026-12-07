@@ -24,6 +24,7 @@ export function Simulador() {
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
   const [guion, setGuion] = useState<Guion | null>(null);
   const [modo, setModo] = useState<string>("");
+  const [proveedor, setProveedor] = useState<{ nombre?: string; modelo?: string }>({});
   const [texto, setTexto] = useState("");
   const [escribiendo, setEscribiendo] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -35,11 +36,12 @@ export function Simulador() {
   const cargar = useCallback(async (tel: string) => {
     const r = await fetch(`/api/chat?telefono=${tel}`, { cache: "no-store" });
     if (!r.ok || tel !== numeroActual.current) return; // respuesta de un número que ya no está seleccionado
-    const datos = (await r.json()) as { mensajes: Mensaje[]; modo: string; guion: Guion };
+    const datos = (await r.json()) as { mensajes: Mensaje[]; modo: string; proveedor?: string; modelo?: string; guion: Guion };
     setMensajes((previos) =>
       previos.length === datos.mensajes.length && previos.at(-1)?.id === datos.mensajes.at(-1)?.id ? previos : datos.mensajes,
     );
     setModo(datos.modo);
+    setProveedor((p) => (p.nombre === datos.proveedor && p.modelo === datos.modelo ? p : { nombre: datos.proveedor, modelo: datos.modelo }));
     setGuion(datos.guion);
   }, []);
 
@@ -70,6 +72,9 @@ export function Simulador() {
         new Promise((ok) => setTimeout(ok, 700)), // pausa corta de "escribiendo…", más natural en la demo
       ]);
       if (!r.ok) mostrarAviso("No se pudo enviar el mensaje");
+      else if (modo === "real" && (await (r as Response).json()).modo === "mock") {
+        mostrarAviso("La IA no respondió a tiempo: contestó el modo sin red");
+      }
     } finally {
       setEscribiendo(false);
       await cargar(tel);
@@ -216,8 +221,11 @@ export function Simulador() {
           <div className="flex items-center justify-between">
             <h2 className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Guion de la demo</h2>
             {modo && (
-              <span className="rounded bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-600">
-                {modo === "mock" ? "Modo sin red" : "Modo IA"}
+              <span
+                title={proveedor.modelo}
+                className={`rounded px-2 py-0.5 text-[11px] font-medium ${modo === "mock" ? "bg-zinc-100 text-zinc-600" : "bg-violet-50 text-violet-700"}`}
+              >
+                {modo === "mock" ? "Modo sin red" : `IA · ${proveedor.nombre === "anthropic" ? "Claude" : "Gemini"}`}
               </span>
             )}
           </div>

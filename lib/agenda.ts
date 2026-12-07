@@ -15,6 +15,9 @@ export type SlotNuevo = { fecha: Date; hora: string; taller: string; tipo: TipoS
  * Slots de los días hábiles del mes `mes` (YYYY-MM) desde el día `desdeDia`, en ambos talleres.
  * Con `ocupados`, uno de cada cuatro viene tomado (para que la agenda del mes en curso se vea real).
  */
+/** Días sin turnos (mes-día): Navidad y Año Nuevo. */
+const FERIADOS_FIJOS = ["12-25", "1-1"];
+
 export function generarSlots(mes: string, desdeDia = 1, ocupados = false): SlotNuevo[] {
   const [anio, m] = mes.split("-").map(Number);
   const ultimoDia = new Date(Date.UTC(anio, m, 0)).getUTCDate();
@@ -22,7 +25,7 @@ export function generarSlots(mes: string, desdeDia = 1, ocupados = false): SlotN
   let n = 0;
   for (let dia = desdeDia; dia <= ultimoDia; dia++) {
     const { diaSemana } = partesART(fechaART(anio, m, dia, 12));
-    if (diaSemana === 0 || diaSemana === 6) continue;
+    if (diaSemana === 0 || diaSemana === 6 || FERIADOS_FIJOS.includes(`${m}-${dia}`)) continue;
     for (const taller of TALLERES) {
       for (const tipo of ["REPARACION", "DIAGNOSTICO"] as const) {
         for (const hora of HORAS_SLOT[tipo]) {
