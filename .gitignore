@@ -43,6 +43,7 @@ next-env.d.ts
 !.env.example
 
 # configuración local de Claude Code
+.claude/settings.json
 .claude/settings.local.json
 
 # sqlite (demo y tests)
